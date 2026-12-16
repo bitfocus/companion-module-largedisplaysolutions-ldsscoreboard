@@ -1,4 +1,4 @@
-import { SomeCompanionConfigField } from '@companion-module/base'
+import { Regex, SomeCompanionConfigField } from '@companion-module/base'
 
 export interface ModuleConfig {
 	host: string
@@ -16,6 +16,7 @@ export function getConfigFields(): SomeCompanionConfigField[] {
 			label: 'IP Address of LDSscoreboard PC',
 			width: 8,
 			default: '127.0.0.1',
+			regex: Regex.HOSTNAME,
 		},
 		{
 			type: 'number',

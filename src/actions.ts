@@ -9,6 +9,10 @@ function dropdown(id: string, label: string, choices: { id: string; label: strin
 	}
 }
 
+function sid(self: any, name: string): string {
+	return self.sanitizeId ? self.sanitizeId(name) : String(name).replace(/[^a-zA-Z0-9_-]/g, '_')
+}
+
 export function getActions(self: any) {
 	const slides = self.getSlideChoices()
 	const counters = self.getCounterChoices()
@@ -32,7 +36,7 @@ export function getActions(self: any) {
 				const name = String(action.options.name ?? '')
 				if (name) {
 					await self.makeRequest(`/pcontrol/increment_counter/${encodeURIComponent(name)}`)
-					await self.refreshSpecific?.([`counter_${name}`])
+					await self.refreshSpecific?.([`counter_${sid(self, name)}`])
 				}
 			},
 		},
@@ -43,7 +47,7 @@ export function getActions(self: any) {
 				const name = String(action.options.name ?? '')
 				if (name) {
 					await self.makeRequest(`/pcontrol/decrement_counter/${encodeURIComponent(name)}`)
-					await self.refreshSpecific?.([`counter_${name}`])
+					await self.refreshSpecific?.([`counter_${sid(self, name)}`])
 				}
 			},
 		},
@@ -58,7 +62,7 @@ export function getActions(self: any) {
 				const value = action.options.value
 				if (name) {
 					await self.makeRequest(`/pcontrol/set_counter/${encodeURIComponent(name)}/${value}`)
-					await self.refreshSpecific?.([`counter_${name}`])
+					await self.refreshSpecific?.([`counter_${sid(self, name)}`])
 				}
 			},
 		},
@@ -69,7 +73,7 @@ export function getActions(self: any) {
 				const name = String(action.options.name ?? '')
 				if (name) {
 					await self.makeRequest(`/pcontrol/start_timer/${encodeURIComponent(name)}`)
-					await self.refreshSpecific?.([`timer_${name}`])
+					await self.refreshSpecific?.([`timer_${sid(self, name)}`])
 				}
 			},
 		},
@@ -80,7 +84,7 @@ export function getActions(self: any) {
 				const name = String(action.options.name ?? '')
 				if (name) {
 					await self.makeRequest(`/pcontrol/stop_timer/${encodeURIComponent(name)}`)
-					await self.refreshSpecific?.([`timer_${name}`])
+					await self.refreshSpecific?.([`timer_${sid(self, name)}`])
 				}
 			},
 		},
@@ -91,7 +95,7 @@ export function getActions(self: any) {
 				const name = String(action.options.name ?? '')
 				if (name) {
 					await self.makeRequest(`/pcontrol/reset_timer/${encodeURIComponent(name)}`)
-					await self.refreshSpecific?.([`timer_${name}`])
+					await self.refreshSpecific?.([`timer_${sid(self, name)}`])
 				}
 			},
 		},
@@ -106,7 +110,7 @@ export function getActions(self: any) {
 				const value = encodeURIComponent(String(action.options.value ?? ''))
 				if (varName) {
 					await self.makeRequest(`/gc/set_dynamic_label/${encodeURIComponent(varName)}/${value}`)
-					await self.refreshSpecific?.([`label_${varName}`])
+					await self.refreshSpecific?.([`label_${sid(self, varName)}`])
 				}
 			},
 		},
@@ -127,6 +131,12 @@ export function getActions(self: any) {
 			callback: async (action: any) => {
 				const v = action.options.var
 				await self.makeRequest(`/gc/reset_automatic_variable/${v}`)
+				// refresh related team foul variables
+				if (v === 'local_team_fauls_resetable') {
+					await self.refreshSpecific?.(['local_team_fauls'])
+				} else if (v === 'guest_team_fauls_resetable') {
+					await self.refreshSpecific?.(['guest_team_fauls'])
+				}
 			},
 		},
 		increment_player_score: {
@@ -181,6 +191,7 @@ export function getActions(self: any) {
 			],
 			callback: async (action: any) => {
 				await self.makeRequest(`/roster/increment_player_cautions/${action.options.team}/${action.options.index}`)
+				await self.refreshSpecific?.([`player_${action.options.team}_${action.options.index}_cautions`])
 			},
 		},
 		decrement_player_cautions: {
@@ -191,6 +202,7 @@ export function getActions(self: any) {
 			],
 			callback: async (action: any) => {
 				await self.makeRequest(`/roster/decrement_player_cautions/${action.options.team}/${action.options.index}`)
+				await self.refreshSpecific?.([`player_${action.options.team}_${action.options.index}_cautions`])
 			},
 		},
 		click_button: {
@@ -214,11 +226,14 @@ export function getActions(self: any) {
 			options: [
 				dropdown('vector', 'Vector', vectors),
 				{ type: 'number', id: 'index', label: 'Index', default: 0, min: 0, max: 100 },
-				{ type: 'number', id: 'value', label: 'Value', default: 0 },
+				{ type: 'number', id: 'value', label: 'Value', default: 0, min: -99999, max: 99999 },
 			],
 			callback: async (action: any) => {
-				const vector = encodeURIComponent(String(action.options.vector ?? ''))
-				if (vector) await self.makeRequest(`/pcontrol/set_vector_element_value/${vector}/${action.options.index}/${action.options.value}`)
+				const vector = String(action.options.vector ?? '')
+				if (vector) {
+					await self.makeRequest(`/pcontrol/set_vector_element_value/${encodeURIComponent(vector)}/${action.options.index}/${action.options.value}`)
+					await self.refreshSpecific?.([`vector_${sid(self, vector)}_${action.options.index}`])
+				}
 			},
 		},
 		increment_vector_element: {
@@ -226,11 +241,14 @@ export function getActions(self: any) {
 			options: [
 				dropdown('vector', 'Vector', vectors),
 				{ type: 'number', id: 'index', label: 'Index', default: 0, min: 0, max: 100 },
-				{ type: 'number', id: 'increment', label: 'Increment', default: 1 },
+				{ type: 'number', id: 'increment', label: 'Increment', default: 1, min: -99999, max: 99999 },
 			],
 			callback: async (action: any) => {
-				const vector = encodeURIComponent(String(action.options.vector ?? ''))
-				if (vector) await self.makeRequest(`/pcontrol/increment_vector_element/${vector}/${action.options.index}/${action.options.increment}`)
+				const vector = String(action.options.vector ?? '')
+				if (vector) {
+					await self.makeRequest(`/pcontrol/increment_vector_element/${encodeURIComponent(vector)}/${action.options.index}/${action.options.increment}`)
+					await self.refreshSpecific?.([`vector_${sid(self, vector)}_${action.options.index}`])
+				}
 			},
 		},
 	}

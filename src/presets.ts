@@ -1,6 +1,10 @@
 // @ts-nocheck
 import { CompanionPresetDefinitions } from '@companion-module/base'
 
+function sanitizeId(name: string): string {
+	return String(name).replace(/[^a-zA-Z0-9_-]/g, '_')
+}
+
 export function getPresets(
 	slides: string[] = [],
 	counters: string[] = [],
@@ -14,7 +18,7 @@ export function getPresets(
 	const presets: CompanionPresetDefinitions = {}
 
 	slides.forEach((slide) => {
-		const id = `slide_${slide.replace(/[^a-zA-Z0-9]/g, '_')}`
+		const id = `slide_${sanitizeId(slide)}`
 		presets[id] = {
 			category: 'Slides',
 			name: `Show: ${slide}`,
@@ -26,12 +30,12 @@ export function getPresets(
 	})
 
 	counters.forEach((counter) => {
-		const base = counter.replace(/[^a-zA-Z0-9]/g, '_')
+		const base = sanitizeId(counter)
 		presets[`counter_${base}_display`] = {
 			category: 'Counters',
 			name: `Display ${counter}`,
 			type: 'button',
-			style: { text: `${counter}\\n$(LDSscoreboard:counter_${counter})`, size: '14', color: 0xffffff, bgcolor: 0x003366 },
+			style: { text: `${counter}\\n$(LDSscoreboard:counter_${base})`, size: '14', color: 0xffffff, bgcolor: 0x003366 },
 			steps: [],
 			feedbacks: [],
 		}
@@ -54,12 +58,12 @@ export function getPresets(
 	})
 
 	timers.forEach((timer) => {
-		const base = timer.replace(/[^a-zA-Z0-9]/g, '_')
+		const base = sanitizeId(timer)
 		presets[`timer_${base}_display`] = {
 			category: 'Timers',
 			name: `Display ${timer}`,
 			type: 'button',
-			style: { text: `${timer}\\n$(LDSscoreboard:timer_${timer})`, size: '14', color: 0xffffff, bgcolor: 0x003300 },
+			style: { text: `${timer}\\n$(LDSscoreboard:timer_${base})`, size: '14', color: 0xffffff, bgcolor: 0x003300 },
 			steps: [],
 			feedbacks: [],
 		}
@@ -108,12 +112,12 @@ export function getPresets(
 
 	if (Array.isArray(vectors)) {
 		vectors.forEach((vector) => {
-			const base = vector.replace(/[^a-zA-Z0-9]/g, '_')
+			const base = sanitizeId(vector)
 			presets[`vector_${base}_display`] = {
 				category: 'Vectors',
 				name: `Display ${vector} [0]`,
 				type: 'button',
-				style: { text: `${vector}\\n$(LDSscoreboard:vector_${vector}_0)`, size: '12', color: 0xffffff, bgcolor: 0x333333 },
+				style: { text: `${vector}\\n$(LDSscoreboard:vector_${base}_0)`, size: '12', color: 0xffffff, bgcolor: 0x333333 },
 				steps: [],
 				feedbacks: [],
 			}
@@ -121,12 +125,12 @@ export function getPresets(
 	}
 
 	labels.forEach((label) => {
-		const base = label.replace(/[^a-zA-Z0-9]/g, '_')
+		const base = sanitizeId(label)
 		presets[`label_${base}_display`] = {
 			category: 'Variables',
 			name: `Label: ${label}`,
 			type: 'button',
-			style: { text: `${label}\\n$(LDSscoreboard:label_${label})`, size: '12', color: 0xffffff, bgcolor: 0x333366 },
+			style: { text: `${label}\\n$(LDSscoreboard:label_${base})`, size: '12', color: 0xffffff, bgcolor: 0x333366 },
 			steps: [],
 			feedbacks: [],
 		}
@@ -134,7 +138,7 @@ export function getPresets(
 
 	if (Array.isArray(buttons)) {
 		buttons.forEach((btn) => {
-			const base = btn.id.replace(/[^a-zA-Z0-9]/g, '_')
+			const base = sanitizeId(btn.id)
 			presets[`button_${base}`] = {
 				category: 'Buttons',
 				name: `Button: ${btn.text}`,
@@ -172,7 +176,6 @@ export function getPresets(
 		feedbacks: [],
 	}
 
-	// Roster player presets - only if we have a count
 	const localCount = Math.max(0, Math.min(playersLocal || 0, 20))
 	for (let i = 0; i < localCount; i++) {
 		presets[`roster_local_${i}_score_plus`] = { category: 'Roster Local', name: `L${i} Score +`, type: 'button', style: { text: `L${i}\\nSCORE +`, size: '12', color: 0xffffff, bgcolor: 0x0000aa }, steps: [{ down: [{ actionId: 'increment_player_score', options: { team: 'local', index: i } }], up: [] }], feedbacks: [] }
